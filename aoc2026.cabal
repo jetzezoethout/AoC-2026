@@ -21,6 +21,13 @@ common common
                     , clock
     default-language: Haskell2010
 
+executable day01
+    import:           common
+    main-is:          Main.hs
+    other-modules:    Frequency
+    build-depends:    utils
+    hs-source-dirs:   day01
+
 library utils
     import:           common
     exposed-modules:  Coordinate
