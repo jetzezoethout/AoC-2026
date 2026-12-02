@@ -21,6 +21,13 @@ common common
                     , clock
     default-language: Haskell2010
 
+executable day02
+    import:           common
+    main-is:          Main.hs
+    other-modules:    Waypoint
+    build-depends:    utils
+    hs-source-dirs:   day02
+
 executable day01
     import:           common
     main-is:          Main.hs
