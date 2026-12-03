@@ -12,6 +12,7 @@ common common
                         , OverloadedRecordDot
                         , InstanceSigs
                         , MonadComprehensions
+                        , TupleSections
     build-depends:    base ^>=4.18.3.0
                     , text
                     , split
@@ -20,6 +21,13 @@ common common
                     , vector
                     , clock
     default-language: Haskell2010
+
+executable day03
+    import:           common
+    main-is:          Main.hs
+    other-modules:    Forest
+    build-depends:    utils
+    hs-source-dirs:   day03
 
 executable day02
     import:           common
