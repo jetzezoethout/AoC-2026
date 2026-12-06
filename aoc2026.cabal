@@ -22,6 +22,14 @@ common common
                     , clock
     default-language: Haskell2010
 
+executable day06
+    import:           common
+    main-is:          Main.hs
+    other-modules:    Graph
+                    , LightsChart
+    build-depends:    utils
+    hs-source-dirs:   day06
+
 executable day05
     import:           common
     main-is:          Main.hs
