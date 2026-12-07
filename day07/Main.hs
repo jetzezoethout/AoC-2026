@@ -3,10 +3,15 @@ module Main where
 import           Coordinate  (Coordinate (..))
 import           Instruction (find, parseTreasureMap)
 import           ProcessFile (processFile)
+import           Solver      (findX)
 
 main :: IO ()
 main =
   processFile $ \text -> do
     let treasureMap = parseTreasureMap text
-        shovelPosition = find treasureMap "SHOVEL"
-    putStrLn $ show (row shovelPosition) <> "," <> show (column shovelPosition)
+    putStrLn $ displayCoordinate $ find treasureMap "SHOVEL"
+    x <- findX text
+    putStrLn $ displayCoordinate x
+
+displayCoordinate :: Coordinate -> String
+displayCoordinate Coordinate {..} = show row <> "," <> show column

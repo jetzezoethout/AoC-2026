@@ -27,7 +27,9 @@ executable day07
     import:           common
     main-is:          Main.hs
     other-modules:    Instruction
+                    , Solver
     build-depends:    utils
+                    , sbv
     hs-source-dirs:   day07
 
 executable day06
