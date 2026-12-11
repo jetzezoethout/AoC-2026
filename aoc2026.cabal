@@ -20,6 +20,14 @@ common common
                     , clock
     default-language: GHC2021
 
+executable day09
+    import:           common
+    main-is:          Main.hs
+    other-modules:    Trace
+                    , MainBoard
+    build-depends:    utils
+    hs-source-dirs:   day09
+
 executable day08
     import:           common
     main-is:          Main.hs
