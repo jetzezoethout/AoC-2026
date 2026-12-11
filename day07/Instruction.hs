@@ -1,62 +1,70 @@
 module Instruction where
 
 import           Coordinate
-import           Data.Map   (Map, (!))
-import qualified Data.Map   as M
-import           Data.Text  (Text)
-import qualified Data.Text  as T
-import           Parsers    (parseInt)
+import           Data.Map.Strict (Map)
+import qualified Data.Map.Strict as M
+import qualified Data.Set        as S
+import           Data.Text       (Text)
+import qualified Data.Text       as T
+import           LinAlg          (Equation (..), System (..), Vector (..),
+                                  Vector2 (..), solve, toScalar)
+import           Parsers         (parseInt)
 
 type Location = Text
 
 data Instruction
   = ExactPosition
-      { position :: Coordinate
+      { target   :: Location
+      , position :: Coordinate
       }
   | RelativeTo
-      { location     :: Location
+      { target       :: Location
+      , base         :: Location
       , displacement :: Coordinate
       }
   | Between
-      { location1 :: Location
-      , location2 :: Location
+      { target    :: Location
+      , endpoint1 :: Location
+      , endpoint2 :: Location
       }
   deriving (Show)
-
-parseInstruction :: Text -> Instruction
-parseInstruction (T.stripPrefix "is at " -> Just suffix) = ExactPosition {position = parseCoordinate suffix}
-parseInstruction (T.stripPrefix "is between " -> Just suffix) =
-  let parts = T.splitOn " and " suffix
-   in Between {location1 = head $ parts, location2 = parts !! 1}
-parseInstruction (T.stripPrefix "is " -> Just suffix) =
-  let parts = T.splitOn " from " suffix
-   in RelativeTo {location = parts !! 1, displacement = parseCoordinate $ head parts}
-parseInstruction _ = error "unrecognized instruction"
 
 parseCoordinate :: Text -> Coordinate
 parseCoordinate text =
   let parts = T.splitOn "," text
    in Coordinate {row = parseInt $ head parts, column = parseInt $ parts !! 1}
 
-type TreasureMap = Map Location Instruction
+parseInstruction :: Text -> Instruction
+parseInstruction text =
+  let parts = T.words text
+      target = head parts
+   in case tail parts of
+        ["is", "at", positionText] ->
+          let position = parseCoordinate positionText
+           in ExactPosition {..}
+        ["is", "between", endpoint1, "and", endpoint2] -> Between {..}
+        ["is", displacementText, "from", base] ->
+          let displacement = parseCoordinate displacementText
+           in RelativeTo {..}
+        _ -> error "invalid instruction"
 
-parseTreasureMap :: Text -> TreasureMap
-parseTreasureMap text = M.fromList $ map parseInstructionLine $ T.lines text
+locationsInvolved :: Instruction -> [Location]
+locationsInvolved ExactPosition {..} = [target]
+locationsInvolved RelativeTo {..}    = [target, base]
+locationsInvolved Between {..}       = [target, endpoint1, endpoint2]
+
+toVector :: Coordinate -> Vector2
+toVector Coordinate {..} = Vector2 {x = toScalar row, y = toScalar column}
+
+findSolution :: [Instruction] -> Map Location Vector2
+findSolution instructions = solution
   where
-    parseInstructionLine textLine =
-      let (location, instruction) = T.breakOn " " textLine
-       in (location, parseInstruction $ T.tail instruction)
-
-midpoint :: Coordinate -> Coordinate -> Coordinate
-midpoint coordinate1 coordinate2 =
-  Coordinate
-    {row = (row coordinate1 + row coordinate2) `div` 2, column = (column coordinate1 + column coordinate2) `div` 2}
-
-find :: TreasureMap -> Location -> Coordinate
-find treasureMap = go
-  where
-    go target =
-      case treasureMap ! target of
-        ExactPosition {..} -> position
-        RelativeTo {..}    -> go location `addCoordinate` displacement
-        Between {..}       -> midpoint (go location1) (go location2)
+    allLocations = S.toList $ S.fromList $ instructions >>= locationsInvolved
+    buildEquation :: Instruction -> Equation Location Vector2
+    buildEquation ExactPosition {..} = Equation {coefficients = M.fromList [(target, 1)], rhs = toVector position}
+    buildEquation RelativeTo {..} =
+      Equation {coefficients = M.fromList [(target, 1), (base, -1)], rhs = toVector displacement}
+    buildEquation Between {..} =
+      Equation {coefficients = M.fromList [(target, 2), (endpoint1, -1), (endpoint2, -1)], rhs = zero}
+    system = System {variables = allLocations, equations = map buildEquation instructions}
+    solution = solve system

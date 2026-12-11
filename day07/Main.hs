@@ -1,17 +1,25 @@
 module Main where
 
-import           Coordinate  (Coordinate (..))
-import           Instruction (find, parseTreasureMap)
+import           Data.Map    ((!))
+import           Data.Ratio  (denominator, numerator)
+import qualified Data.Text   as T
+import           Instruction (findSolution, parseInstruction)
+import           LinAlg      (Scalar (..), Vector2 (..))
 import           ProcessFile (processFile)
-import           Solver      (findX)
 
 main :: IO ()
 main =
   processFile $ \text -> do
-    let treasureMap = parseTreasureMap text
-    putStrLn $ displayCoordinate $ find treasureMap "SHOVEL"
-    x <- findX text
-    putStrLn $ displayCoordinate x
+    let instructions = map parseInstruction $ T.lines text
+        solution = findSolution instructions
+    putStrLn $ display $ solution ! "SHOVEL"
+    putStrLn $ display $ solution ! "X"
 
-displayCoordinate :: Coordinate -> String
-displayCoordinate Coordinate {..} = show row <> "," <> show column
+toInt :: Scalar -> Int
+toInt (Scalar l) =
+  if numerator l `mod` denominator l == 0
+    then fromInteger $ numerator l `div` denominator l
+    else error "Non-integral scalar"
+
+display :: Vector2 -> String
+display Vector2 {..} = show (toInt x) <> "," <> show (toInt y)

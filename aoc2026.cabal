@@ -7,12 +7,9 @@ build-type:         Simple
 common common
     ghc-options: -Wall -O1
     default-extensions:   RecordWildCards
-                        , TypeApplications
                         , OverloadedStrings
                         , OverloadedRecordDot
-                        , InstanceSigs
                         , MonadComprehensions
-                        , TupleSections
                         , ViewPatterns
     build-depends:    base ^>=4.18.3.0
                     , text
@@ -21,7 +18,7 @@ common common
                     , mtl
                     , vector
                     , clock
-    default-language: Haskell2010
+    default-language: GHC2021
 
 executable day08
     import:           common
@@ -34,9 +31,8 @@ executable day07
     import:           common
     main-is:          Main.hs
     other-modules:    Instruction
-                    , Solver
+                    , LinAlg
     build-depends:    utils
-                    , sbv
     hs-source-dirs:   day07
 
 executable day06
