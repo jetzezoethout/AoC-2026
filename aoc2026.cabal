@@ -24,6 +24,7 @@ executable day10
     import:           common
     main-is:          Main.hs
     other-modules:    Labyrinth
+                    , PathData
     build-depends:    utils
                     , PSQueue
     hs-source-dirs:   day10

@@ -3,14 +3,14 @@ module Labyrinth where
 import           Coordinate   (Coordinate (..))
 import           Data.Map     (Map, (!))
 import qualified Data.Map     as M
-import           Data.Maybe   (fromMaybe, mapMaybe)
+import           Data.Maybe   (fromMaybe, maybeToList)
 import           Data.PSQueue (Binding (..))
 import qualified Data.PSQueue as Q
-import           Data.Set     ((\\))
 import qualified Data.Set     as S
 import           Data.Text    (Text)
 import           Direction    (Direction, allDirections, moveTowards)
 import           Grid         (Grid, atCoordinate, coordinatesWhere, parseGrid)
+import           PathData     (PathData, fromPath, pathLength)
 
 data LabyrinthElement
   = Path
@@ -36,23 +36,22 @@ tryMove labyrinth robotPosition direction =
   let candidatePosition = robotPosition `moveTowards` direction
    in [candidatePosition | labyrinth `atCoordinate` candidatePosition /= Crystal]
 
-buildShelterDistances :: Labyrinth -> Map Coordinate Int
-buildShelterDistances labyrinth = go 0 (M.fromList $ map (, 0) shelters) (S.fromList shelters)
+-- | Build a map of each position to the shortest path to the shelter in that section. Note that this is unambiguous,
+--   because the labyrinth contains no cycles.
+buildShelterPathDatas :: Labyrinth -> Map Coordinate PathData
+buildShelterPathDatas labyrinth = M.map fromPath $ go (M.fromList $ map (, []) shelters) $ map (, []) shelters
   where
     shelters = coordinatesWhere (== Shelter) labyrinth
-    go steps found frontier =
-      if S.null frontier
-        then found
-        else let discovered =
-                   S.fromList
-                     [ neigbor
-                     | position <- S.toList frontier
-                     , neigbor <- mapMaybe (tryMove labyrinth position) allDirections
-                     ]
-              in go
-                   (steps + 1)
-                   (found `M.union` M.fromSet (const $ steps + 1) discovered)
-                   (discovered \\ M.keysSet found)
+    -- | We use a DFS because there are not cycles
+    go found [] = found
+    go found ((position, path):queue) =
+      let toEnqueue =
+            [ (neighbor, direction : path)
+            | direction <- allDirections
+            , neighbor <- maybeToList $ tryMove labyrinth position direction
+            , neighbor `M.notMember` found
+            ]
+       in go (found `M.union` M.fromList toEnqueue) $ toEnqueue <> queue
 
 newtype Robots = Robots
   { robotsAt :: [Coordinate]
@@ -62,10 +61,10 @@ robots :: Labyrinth -> Robots
 robots labyrinth = Robots $ coordinatesWhere (== Robot) labyrinth
 
 saveAllRobots :: Labyrinth -> Int
-saveAllRobots labyrinth = sum $ map (shelterDistances !) robotsAt
+saveAllRobots labyrinth = sum $ map (pathLength . (shelterDistances !)) robotsAt
   where
     Robots {..} = robots labyrinth
-    shelterDistances = buildShelterDistances labyrinth
+    shelterDistances = buildShelterPathDatas labyrinth
 
 moveRobot :: Labyrinth -> Direction -> Coordinate -> Coordinate
 moveRobot labyrinth direction robotPosition = fromMaybe robotPosition (tryMove labyrinth robotPosition direction)
@@ -76,8 +75,8 @@ moveRobots labyrinth (Robots {..}) direction = Robots $ map (moveRobot labyrinth
 saveAllRobotsBroadcast :: Labyrinth -> Int
 saveAllRobotsBroadcast labyrinth = go S.empty $ Q.singleton initialRobots $ heuristic initialRobots
   where
-    shelterDistances = buildShelterDistances labyrinth
-    heuristic Robots {..} = maximum $ map (shelterDistances !) robotsAt
+    shelterDistances = buildShelterPathDatas labyrinth
+    heuristic Robots {..} = pathLength $ mconcat $ map (shelterDistances !) robotsAt
     initialRobots = Robots $ coordinatesWhere (== Robot) labyrinth
     isGoal Robots {..} = all ((== Shelter) . (labyrinth `atCoordinate`)) robotsAt
     go seen queue =
