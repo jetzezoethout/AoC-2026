@@ -25,6 +25,8 @@ executable day09
     main-is:          Main.hs
     other-modules:    Trace
                     , MainBoard
+                    , Components
+                    , Repair
     build-depends:    utils
     hs-source-dirs:   day09
 

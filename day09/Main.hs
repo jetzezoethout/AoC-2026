@@ -1,8 +1,8 @@
 module Main where
 
-import           MainBoard   (DeductionMode (..), parseMainBoard, printingCost,
-                              repair)
+import           MainBoard   (parseMainBoard, printingCost)
 import           ProcessFile (processFile)
+import           Repair      (RepairMode (..), repair)
 
 main :: IO ()
 main =
