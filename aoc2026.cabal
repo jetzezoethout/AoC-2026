@@ -20,6 +20,13 @@ common common
                     , clock
     default-language: GHC2021
 
+executable day10
+    import:           common
+    main-is:          Main.hs
+    other-modules:    Labyrinth
+    build-depends:    utils
+    hs-source-dirs:   day10
+
 executable day09
     import:           common
     main-is:          Main.hs

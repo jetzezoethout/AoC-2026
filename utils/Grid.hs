@@ -31,3 +31,7 @@ grid `safeAtCoordinate` coordinate = [grid `atCoordinate` coordinate | coordinat
 
 isInside :: Coordinate -> Grid a -> Bool
 Coordinate {..} `isInside` Grid {..} = 0 <= row && row < height && 0 <= column && column < width
+
+coordinatesWhere :: (a -> Bool) -> Grid a -> [Coordinate]
+coordinatesWhere p Grid {..} =
+  filter (p . (Grid {..} `atCoordinate`)) [Coordinate {..} | row <- [0 .. height - 1], column <- [0 .. width - 1]]
