@@ -25,6 +25,7 @@ executable day10
     main-is:          Main.hs
     other-modules:    Labyrinth
     build-depends:    utils
+                    , PSQueue
     hs-source-dirs:   day10
 
 executable day09
