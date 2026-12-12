@@ -3,6 +3,7 @@ module MainBoard where
 import           Control.Monad       (forM, when)
 import           Control.Monad.State (State, execState, gets, modify)
 import           Coordinate          (Coordinate (..))
+import           Data.List           (find)
 import           Data.Map            (Map, (!))
 import qualified Data.Map            as M
 import           Data.Monoid         (First (..))
@@ -50,21 +51,46 @@ constraintTowards (Intact trace) dir =
 allDirectionsSet :: Set Direction
 allDirectionsSet = S.fromList allDirections
 
-deduce :: MainBoard -> Coordinate -> Maybe Trace
-deduce mainBoard coordinate =
+data DeductionMode
+  = Partial
+  | Full
+
+preventCycle :: MainBoard -> Coordinate -> Set Direction -> Maybe Direction
+preventCycle mainBoard coordinate connectedDirections = do
+  connectedDirection <- getSingleDirection
+  let otherEnd = follow coordinate connectedDirection
+  find ((== otherEnd) . (coordinate `moveTowards`)) allDirections
+  where
+    getSingleDirection = [S.findMin connectedDirections | S.size connectedDirections == 1]
+    follow current towards =
+      let next = current `moveTowards` towards
+       in case mainBoard ! next of
+            Intact trace ->
+              let nextDir = S.findMin $ S.filter (/= invert towards) $ connectsTo trace
+               in follow next nextDir
+            _ -> next
+
+deduce :: DeductionMode -> MainBoard -> Coordinate -> Maybe Trace
+deduce mode mainBoard coordinate =
   case mainBoard ! coordinate of
     Damaged ->
       let probeTowards dir =
             constraintTowards (M.findWithDefault Obstruction (coordinate `moveTowards` dir) mainBoard) (invert dir)
-          mustBeConnected = S.filter ((== Connected) . probeTowards) allDirectionsSet
-          mustNotBeConnected = S.filter ((== NotConnected) . probeTowards) allDirectionsSet
+          constraints = M.fromSet probeTowards allDirectionsSet
+          mustBeConnected = M.keysSet $ M.filter (== Connected) constraints
+          mustNotBeConnectedBecauseBlocked = M.keysSet $ M.filter (== NotConnected) constraints
+          mustNotBeConnectedBecauseCycle = maybe S.empty S.singleton (preventCycle mainBoard coordinate mustBeConnected)
+          mustNotBeConnected =
+            case mode of
+              Partial -> mustNotBeConnectedBecauseBlocked
+              Full -> mustNotBeConnectedBecauseBlocked `S.union` mustNotBeConnectedBecauseCycle
        in getFirst
             $ First (findCorrectTrace mustBeConnected)
                 <> First (findCorrectTrace $ allDirectionsSet \\ mustNotBeConnected)
     _ -> Nothing
 
-repair :: MainBoard -> MainBoard
-repair = execState go
+repair :: DeductionMode -> MainBoard -> MainBoard
+repair mode = execState go
   where
     go = do
       foundAny <- repairRound
@@ -74,7 +100,7 @@ repair = execState go
       allCoordinates <- gets M.keys
       deduced <-
         forM allCoordinates $ \coordinate -> do
-          deducedHere <- gets (`deduce` coordinate)
+          deducedHere <- gets (flip (deduce mode) coordinate)
           case deducedHere of
             Nothing -> return False
             Just trace -> do

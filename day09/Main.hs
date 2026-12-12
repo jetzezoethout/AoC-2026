@@ -1,11 +1,14 @@
 module Main where
 
-import           MainBoard   (parseMainBoard, printingCost, repair)
+import           MainBoard   (DeductionMode (..), parseMainBoard, printingCost,
+                              repair)
 import           ProcessFile (processFile)
 
 main :: IO ()
 main =
   processFile $ \text -> do
     let mainBoard = parseMainBoard text
-        repairedBoard = repair mainBoard
-    print $ printingCost repairedBoard
+        partiallyRepairedBoard = repair Partial mainBoard
+        fullyRepairedBoard = repair Full partiallyRepairedBoard
+    print $ printingCost partiallyRepairedBoard
+    print $ printingCost fullyRepairedBoard
