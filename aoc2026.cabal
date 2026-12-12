@@ -24,6 +24,7 @@ executable day11
     import:           common
     main-is:          Main.hs
     other-modules:    Instruction
+                    , Range
     build-depends:    utils
     hs-source-dirs:   day11
 
