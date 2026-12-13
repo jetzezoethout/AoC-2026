@@ -38,6 +38,10 @@ parseCondition (T.stripPrefix "acc > " -> Just suffix) = GreaterThan {threshold 
 parseCondition (T.stripPrefix "acc < " -> Just suffix) = SmallerThan {threshold = parseInt suffix}
 parseCondition _ = error "invalid condition"
 
+complement :: Condition -> Condition
+complement GreaterThan {..} = SmallerThan {threshold = threshold + 1}
+complement SmallerThan {..} = GreaterThan {threshold = threshold - 1}
+
 testCondition :: Int -> Condition -> Bool
 testCondition acc (GreaterThan {..}) = acc > threshold
 testCondition acc (SmallerThan {..}) = acc < threshold
