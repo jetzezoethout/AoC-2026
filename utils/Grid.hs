@@ -4,6 +4,7 @@ import           Coordinate  (Coordinate (..))
 import           Data.Text   (Text)
 import qualified Data.Text   as T
 import           Data.Vector (Vector, fromList, (!))
+import           Direction   (Direction (..))
 
 type DefaultArray = Vector Int
 
@@ -35,3 +36,15 @@ Coordinate {..} `isInside` Grid {..} = 0 <= row && row < height && 0 <= column &
 coordinatesWhere :: (a -> Bool) -> Grid a -> [Coordinate]
 coordinatesWhere p Grid {..} =
   filter (p . (Grid {..} `atCoordinate`)) [Coordinate {..} | row <- [0 .. height - 1], column <- [0 .. width - 1]]
+
+getEdge :: Grid a -> Direction -> [Coordinate]
+getEdge Grid {..} North = [Coordinate {row = 0, column = column} | column <- [0 .. width - 1]]
+getEdge Grid {..} South = [Coordinate {row = height - 1, column = column} | column <- [0 .. width - 1]]
+getEdge Grid {..} West = [Coordinate {row = row, column = 0} | row <- [0 .. height - 1]]
+getEdge Grid {..} East = [Coordinate {row = row, column = width - 1} | row <- [0 .. height - 1]]
+
+isOnEdge :: Grid a -> Direction -> Coordinate -> Bool
+isOnEdge _ North Coordinate {..}         = row == 0
+isOnEdge Grid {..} South Coordinate {..} = row == height - 1
+isOnEdge _ West Coordinate {..}          = column == 0
+isOnEdge Grid {..} East Coordinate {..}  = column == width - 1

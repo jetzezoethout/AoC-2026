@@ -20,6 +20,17 @@ common common
                     , clock
     default-language: GHC2021
 
+executable day12
+    import:           common
+    main-is:          Main.hs
+    other-modules:    MundaneMode
+                    , RecursiveMode
+                    , Room
+                    , PathTask
+                    , Cached
+    build-depends:    utils
+    hs-source-dirs:   day12
+
 executable day11
     import:           common
     main-is:          Main.hs
