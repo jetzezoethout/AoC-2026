@@ -6,7 +6,7 @@ import           Data.Map      (Map, (!), (\\))
 import qualified Data.Map      as M
 import           Data.Maybe    (fromJust, isJust, mapMaybe)
 import           Direction     (Direction, allDirections)
-import           Grid          (atCoordinate, getEdge)
+import           Grid          (atCoordinate, middleOfEdge)
 import           MundaneMode   (mundaneStepsNeeded)
 import           RecursiveMode (Node (..), RoomId, crossIntoSubRoom,
                                 isNodeOnEdge)
@@ -33,10 +33,10 @@ stepsNeededMemoized rooms = withCache compute
     compute PathTask {..}
       | recursionDepth == 0 = return $ mundaneStepsNeeded (mundaneMode $ rooms ! roomId) from to
       | otherwise = recurse PathTask {..}
-    recurse PathTask {..} = go starts M.empty starts
+    recurse PathTask {..} = go start M.empty start
       where
         Room {..} = rooms ! roomId
-        starts = M.fromList $ [(Node {position = position, edge = from}, 0) | position <- getEdge recursiveMode from]
+        start = M.singleton Node {position = middleOfEdge recursiveMode from, edge = from} 0
         go :: Map Node Int -> Map Node Int -> Map Node Int -> Cached PathTask (Maybe Int)
         go found frontierCheck frontierExplore =
           case M.lookupMin $ filterKeys (isNodeOnEdge recursiveMode to) frontierCheck of

@@ -37,11 +37,16 @@ coordinatesWhere :: (a -> Bool) -> Grid a -> [Coordinate]
 coordinatesWhere p Grid {..} =
   filter (p . (Grid {..} `atCoordinate`)) [Coordinate {..} | row <- [0 .. height - 1], column <- [0 .. width - 1]]
 
-getEdge :: Grid a -> Direction -> [Coordinate]
-getEdge Grid {..} North = [Coordinate {row = 0, column = column} | column <- [0 .. width - 1]]
-getEdge Grid {..} South = [Coordinate {row = height - 1, column = column} | column <- [0 .. width - 1]]
-getEdge Grid {..} West = [Coordinate {row = row, column = 0} | row <- [0 .. height - 1]]
-getEdge Grid {..} East = [Coordinate {row = row, column = width - 1} | row <- [0 .. height - 1]]
+middleOfEdge :: Grid a -> Direction -> Coordinate
+middleOfEdge Grid {..} direction =
+  case direction of
+    North -> Coordinate {row = 0, column = halfWidth}
+    South -> Coordinate {row = height - 1, column = halfWidth}
+    West  -> Coordinate {row = halfHeight, column = 0}
+    East  -> Coordinate {row = halfHeight, column = width - 1}
+  where
+    halfWidth = width `div` 2
+    halfHeight = height `div` 2
 
 isOnEdge :: Grid a -> Direction -> Coordinate -> Bool
 isOnEdge _ North Coordinate {..}         = row == 0

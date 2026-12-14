@@ -5,7 +5,7 @@ import           Data.Set   ((\\))
 import qualified Data.Set   as S
 import           Data.Text  (Text)
 import           Direction  (Direction, allDirections, moveTowards)
-import           Grid       (Grid, atCoordinate, getEdge, isOnEdge, parseGrid,
+import           Grid       (Grid, isOnEdge, middleOfEdge, parseGrid,
                              safeAtCoordinate)
 
 data MundaneElement
@@ -28,9 +28,9 @@ neighbors mundaneMode coordinate =
   filter ((== Just Empty) . (mundaneMode `safeAtCoordinate`)) $ map (coordinate `moveTowards`) allDirections
 
 mundaneStepsNeeded :: MundaneMode -> Direction -> Direction -> Maybe Int
-mundaneStepsNeeded mundaneMode from to = go 0 (S.fromList starts) (S.fromList starts)
+mundaneStepsNeeded mundaneMode from to = go 0 (S.singleton start) (S.singleton start)
   where
-    starts = filter ((== Empty) . (mundaneMode `atCoordinate`)) $ getEdge mundaneMode from
+    start = middleOfEdge mundaneMode from
     go stepsTaken seen frontier
       | S.null frontier = Nothing
       | not $ S.null $ S.filter (isOnEdge mundaneMode to) frontier = Just stepsTaken
